@@ -11,7 +11,7 @@
 :root{
   --ground:#24101a; --stage:#3a1727; --line:#5c2a42;
   --gold:#f2b632; --ink:#24101a; --cream:#fbeee0; --muted:#c7a3b3;
-  --feast:#8fd3a0; --fowl:#ff6b3d; --bird:#e04a3a;
+  --feast:#7fb2e5; --fowl:#e2553a; --bird:#e04a3a;
   --display:'Bowlby One','Arial Black',Impact,sans-serif;
   --body:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:dark;
@@ -155,9 +155,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let sess=store.get('st_sess'); // {code,pid}
 let S=null, V=null, lastVer=-1, busy=false, sel=null, showRole=false, overlay=null, seen=store.get('st_seen')||{};
 let pollT=null, online=true;
-const ROLE={P:'Pilgrim',T:'Turkey',B:'The Big Bird'};
-const POWER={peek:'Taste test',investigate:'Check the pantry',special:'Pick the next Host',carve:'Carve someone'};
-const POWER_SHORT={peek:'Taste test',investigate:'Check pantry',special:'Pick Host',carve:'Carve'};
+const ROLE={P:'Liberal',T:'Fascist',B:'Hitler'};
+const POWER={peek:'Policy peek',investigate:'Investigate loyalty',special:'Special election',carve:'Execution'};
+const POWER_SHORT={peek:'Peek',investigate:'Investigate',special:'Special election',carve:'Execute'};
 function powers(n){return n<=6?[null,null,'peek','carve','carve']:n<=8?[null,'investigate','special','carve','carve']:['investigate','investigate','special','carve','carve']}
 const nm=i=>S&&S.players[i]?S.players[i].name:'Someone';
 const alive=i=>S.players[i]&&S.players[i].alive;
@@ -199,7 +199,7 @@ function events(prev){
   else if((S.voteSeq||0)>sn.vote){overlay={type:'vote'};S.lastVoteFor&&S.lastVoteFor.passed?ding():buzz()}
   else if((S.cardSeq||0)>sn.card){overlay={type:'card'};S.lastCard==='feast'?ding():buzz()}
   if((S.carveSeq||0)>sn.carve&&S.phase!=='over')gobble();
-  if(V&&V.inv&&JSON.stringify(V.inv)!==JSON.stringify(sn.inv)){toast(`Pantry check: ${nm(V.inv.seat)} is on the ${V.inv.team} team.`)}
+  if(V&&V.inv&&JSON.stringify(V.inv)!==JSON.stringify(sn.inv)){toast(`Investigation: ${nm(V.inv.seat)} is a ${V.inv.team}.`)}
   sn.vote=S.voteSeq||0;sn.card=S.cardSeq||0;sn.carve=S.carveSeq||0;sn.inv=V&&V.inv||null;
   seen[k]=sn;store.set('st_seen',seen);
 }
@@ -225,9 +225,9 @@ function render(){
 function home(err){
   const name=store.get('st_name')||'';
   m.innerHTML=`
-    <div><div class="label">Thanksgiving hidden-role game · 5 to 10 players</div>
-    <h1>One of you is the <em>Big Bird.</em></h1></div>
-    <p>Pilgrims want a proper feast. The Turkeys are secretly sabotaging dinner and protecting the Big Bird. Everyone plays on their own phone.</p>
+    <div><div class="label">Secret Hitler, Thanksgiving edition · 5 to 10 players</div>
+    <h1>One of you is <em>Hitler.</em></h1></div>
+    <p>Liberals are the majority. The Fascists are hidden among you, protecting Hitler. Everyone plays on their own phone.</p>
     <div class="card">
       <label class="label" for="nameIn">Your name</label>
       <input id="nameIn" maxlength="16" autocomplete="off" value="${esc(name)}" placeholder="What should we call you?">
@@ -272,12 +272,12 @@ function lobby(){
 function board(){
   const pw=powers(S.n);
   return `<div class="card">
-    <div class="label">Feast · ${S.feast} of 5</div>
-    <div class="slots f5">${[0,1,2,3,4].map(i=>`<div class="slot feast ${i<S.feast?'on':''} ${i===4&&i>=S.feast?'win':''}">${i<S.feast?'FEAST':i===4?'Pilgrims win':''}</div>`).join('')}</div>
-    <div class="label">Fowl Play · ${S.fowl} of 6${S.fowl>=3?' · electing the Big Bird wins it':''}</div>
-    <div class="slots f6">${[0,1,2,3,4,5].map(i=>`<div class="slot fowl ${i<S.fowl?'on':''} ${i===5&&i>=S.fowl?'win':''}">${i<S.fowl?'FOWL':i===5?'Turkeys win':pw[i]?POWER_SHORT[pw[i]]:''}</div>`).join('')}</div>
-    <div class="meta"><span class="dots"><span class="label">Kitchen chaos</span>${[0,1,2].map(i=>`<span class="dot ${i<S.tracker?'on':''}"></span>`).join('')}</span>
-      <span class="label">Deck ${S.deckCount} · Tossed ${S.discardCount}</span></div>
+    <div class="label">Liberal policies · ${S.feast} of 5</div>
+    <div class="slots f5">${[0,1,2,3,4].map(i=>`<div class="slot feast ${i<S.feast?'on':''} ${i===4&&i>=S.feast?'win':''}">${i<S.feast?'LIBERAL':i===4?'Liberals win':''}</div>`).join('')}</div>
+    <div class="label">Fascist policies · ${S.fowl} of 6${S.fowl>=3?' · Hitler as Chancellor wins it':''}</div>
+    <div class="slots f6">${[0,1,2,3,4,5].map(i=>`<div class="slot fowl ${i<S.fowl?'on':''} ${i===5&&i>=S.fowl?'win':''}">${i<S.fowl?'FASCIST':i===5?'Fascists win':pw[i]?POWER_SHORT[pw[i]]:''}</div>`).join('')}</div>
+    <div class="meta"><span class="dots"><span class="label">Election tracker</span>${[0,1,2].map(i=>`<span class="dot ${i<S.tracker?'on':''}"></span>`).join('')}</span>
+      <span class="label">Draw ${S.deckCount} · Discard ${S.discardCount}</span></div>
   </div>`;
 }
 
@@ -285,12 +285,12 @@ function players(){
   const mine=me(), voted=new Set(S.voted||[]);
   return `<div class="card"><div class="label">Around the table</div><div class="plist">${S.players.map((p,i)=>{
     const tags=[];
-    if(i===S.host)tags.push('<span class="tag host">Host</span>');
-    if(i===S.chef)tags.push('<span class="tag chef">Head Chef</span>');
+    if(i===S.host)tags.push('<span class="tag host">President</span>');
+    if(i===S.chef)tags.push('<span class="tag chef">Chancellor</span>');
     if(i===S.nominee)tags.push('<span class="tag chef">Nominee</span>');
     if(S.phase==='vote'&&p.alive)tags.push(voted.has(i)?'<span class="tag">Voted</span>':'<span class="tag ok">Thinking</span>');
     if(S.phase==='nominate'&&p.alive&&i!==S.host&&!eligible(i))tags.push('<span class="tag ok">Term limited</span>');
-    if(!p.alive)tags.push('<span class="tag">Carved</span>');
+    if(!p.alive)tags.push('<span class="tag">Dead</span>');
     return `<div class="pl ${p.alive?'':'dead'} ${i===mine?'me':''}"><span class="seat">${i+1}</span><span class="nm">${esc(p.name)}${i===mine?' (you)':''}</span><span class="tags">${tags.join('')}</span></div>`}).join('')}</div></div>`;
 }
 
@@ -299,61 +299,61 @@ function picker(ok,label){
     <button class="btn" id="goB" data-act ${sel===null?'data-off="1" disabled':''}>${sel===null?'Pick someone':esc(label.replace('%',nm(sel)))}</button>`;
 }
 function bindPicker(a){m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{sel=+b.dataset.pk;render()});$('#goB')&&($('#goB').onclick=()=>{if(sel!==null)act(a,{seat:sel})})}
-const cardHTML=(c,i,dis)=>`<button class="pc ${c} ${sel===i?'sel':''}" data-cd="${i}" ${dis?'disabled':''}><small>${c==='feast'?'Pilgrim':'Turkey'}</small>${c==='feast'?'Feast':'Fowl Play'}</button>`;
+const cardHTML=(c,i,dis)=>`<button class="pc ${c} ${sel===i?'sel':''}" data-cd="${i}" ${dis?'disabled':''}><small>Policy</small>${c==='feast'?'Liberal':'Fascist'}</button>`;
 
 function game(){
   const mine=me(), ph=S.phase, H=S.host===mine, C=S.chef===mine, dead=mine>=0&&!alive(mine);
   let a='';
   if(ph==='over'){
     const P=S.winner==='P';
-    a=`<div class="role ${P?'P':'B'}"><div class="label" style="color:inherit">Game over</div><div class="rn">${P?'Pilgrims win':'Turkeys win'}</div><p>${esc(S.reason)}</p></div>
+    a=`<div class="role ${P?'P':'B'}"><div class="label" style="color:inherit">Game over</div><div class="rn">${P?'Liberals win':'Fascists win'}</div><p>${esc(S.reason)}</p></div>
     <div class="card"><h2>Who was who</h2><div class="plist">${S.players.map((p,i)=>`<div class="pl"><span class="seat">${i+1}</span><span class="nm">${esc(p.name)}</span><span class="tags"><span class="tag ${S.roles[i]==='P'?'chef':'host'}">${ROLE[S.roles[i]]}</span></span></div>`).join('')}</div></div>
     ${isCreator()?`<button class="btn" id="againB" data-act>Play again, same table</button>`:`<p class="center">The creator can start another round.</p>`}`;
     m.innerHTML=a+board();
     $('#againB')&&($('#againB').onclick=()=>act('again'));
     return;
   }
-  if(dead) a=`<div class="card center"><h2>You've been carved</h2><p>Stay quiet and enjoy the show. No talking strategy and no hints.</p></div>`;
+  if(dead) a=`<div class="card center"><h2>You've been executed</h2><p>Stay quiet and enjoy the show. No talking strategy and no hints.</p></div>`;
   if(ph==='nominate'){
-    if(H&&!dead) a+=`<div class="card act"><div class="label">You're the Host</div><h2>Nominate a Head Chef</h2><p>Talk it over with the table first. Greyed-out names are term limited or carved.</p>${picker(eligible,'Nominate %')}</div>`;
-    else a+=`<div class="card"><div class="label">Nominating</div><h2>${esc(nm(S.host))} is choosing a Head Chef</h2><p>Lobby them. Accuse people. It's Thanksgiving.</p></div>`;
+    if(H&&!dead) a+=`<div class="card act"><div class="label">You're the President</div><h2>Nominate a Chancellor</h2><p>Talk it over with the table first. Greyed-out names are term limited or dead.</p>${picker(eligible,'Nominate %')}</div>`;
+    else a+=`<div class="card"><div class="label">Nominating</div><h2>${esc(nm(S.host))} is choosing a Chancellor</h2><p>Lobby them. Accuse people. It's Thanksgiving.</p></div>`;
   }
   if(ph==='vote'){
     const myv=V&&V.myVote, waiting=aliveCount()-(S.voted||[]).length;
-    a+=`<div class="card ${!dead&&myv==null?'act':''}"><div class="label">Vote</div><h2>${esc(nm(S.host))} as Host, ${esc(nm(S.nominee))} as Head Chef?</h2>`;
+    a+=`<div class="card ${!dead&&myv==null?'act':''}"><div class="label">Vote</div><h2>${esc(nm(S.host))} as President, ${esc(nm(S.nominee))} as Chancellor?</h2>`;
     if(dead) a+=`<p>Waiting on ${waiting} vote${waiting===1?'':'s'}.</p>`;
-    else if(myv==null) a+=`<p>Everyone votes at the same time. Votes are revealed together when the last one comes in.</p><div class="vote2"><button class="vbtn yum" data-act data-v="1">YUM</button><button class="vbtn nah" data-act data-v="0">NAH</button></div>`;
-    else a+=`<p>You voted <b>${myv?'Yum':'Nah'}</b>. Waiting on ${waiting} more. Tap to change.</p><div class="vote2"><button class="vbtn yum" data-act data-v="1" style="opacity:${myv?1:.35}">YUM</button><button class="vbtn nah" data-act data-v="0" style="opacity:${myv?.35:1}">NAH</button></div>`;
+    else if(myv==null) a+=`<p>Everyone votes at the same time. Votes are revealed together when the last one comes in.</p><div class="vote2"><button class="vbtn yum" data-act data-v="1">JA!</button><button class="vbtn nah" data-act data-v="0">NEIN</button></div>`;
+    else a+=`<p>You voted <b>${myv?'Ja':'Nein'}</b>. Waiting on ${waiting} more. Tap to change.</p><div class="vote2"><button class="vbtn yum" data-act data-v="1" style="opacity:${myv?1:.35}">JA!</button><button class="vbtn nah" data-act data-v="0" style="opacity:${myv?.35:1}">NEIN</button></div>`;
     a+=`</div>`;
   }
   if(ph==='host_discard'){
-    if(H&&V&&V.hand) a+=`<div class="card act"><div class="label">Secret · Host only</div><h2>Throw out one recipe</h2><p>The other two go to ${esc(nm(S.chef))}. What you tell the table is up to you.</p>
+    if(H&&V&&V.hand) a+=`<div class="card act"><div class="label">Secret · President only</div><h2>Discard one policy</h2><p>The other two go to ${esc(nm(S.chef))}. What you tell the table is up to you.</p>
       <div class="hand">${V.hand.map((c,i)=>cardHTML(c,i)).join('')}</div>
-      <button class="btn" id="goB" data-act ${sel===null?'data-off="1" disabled':''}>${sel===null?'Tap a card':'Throw this one out'}</button></div>`;
-    else a+=`<div class="card"><div class="label">In the kitchen</div><h2>${esc(nm(S.host))} drew 3 recipes</h2><p>They're throwing one out and passing two to ${esc(nm(S.chef))}.</p></div>`;
+      <button class="btn" id="goB" data-act ${sel===null?'data-off="1" disabled':''}>${sel===null?'Tap a card':'Discard this one'}</button></div>`;
+    else a+=`<div class="card"><div class="label">Legislative session</div><h2>${esc(nm(S.host))} drew 3 policies</h2><p>They're discarding one and passing two to ${esc(nm(S.chef))}.</p></div>`;
   }
   if(ph==='chef_enact'){
     if(C&&V&&V.hand){
       const canVeto=S.fowl>=5&&!S.vetoDenied;
-      a+=`<div class="card act"><div class="label">Secret · Head Chef only</div><h2>Serve one recipe</h2><p>The other is tossed face down.${S.vetoDenied?' The Host refused your veto.':''}</p>
+      a+=`<div class="card act"><div class="label">Secret · Chancellor only</div><h2>Enact one policy</h2><p>The other is discarded.${S.vetoDenied?' The President refused your veto.':''}</p>
       <div class="hand">${V.hand.map((c,i)=>cardHTML(c,i)).join('')}</div>
-      <button class="btn" id="goB" data-act ${sel===null?'data-off="1" disabled':''}>${sel===null?'Tap a card':'Serve this one'}</button>
-      ${canVeto?`<button class="btn ghost" id="vetoB" data-act>Ask the Host to veto both</button>`:''}</div>`;
-    } else a+=`<div class="card"><div class="label">In the kitchen</div><h2>${esc(nm(S.chef))} is picking a recipe</h2><p>${esc(nm(S.host))} handed over two. One goes on the board.</p></div>`;
+      <button class="btn" id="goB" data-act ${sel===null?'data-off="1" disabled':''}>${sel===null?'Tap a card':'Enact this one'}</button>
+      ${canVeto?`<button class="btn ghost" id="vetoB" data-act>Request a veto</button>`:''}</div>`;
+    } else a+=`<div class="card"><div class="label">Legislative session</div><h2>${esc(nm(S.chef))} is choosing a policy</h2><p>${esc(nm(S.host))} handed over two. One goes on the board.</p></div>`;
   }
   if(ph==='veto'){
-    if(H) a+=`<div class="card act"><div class="label">Veto request</div><h2>${esc(nm(S.chef))} wants to toss both recipes</h2><p>If you agree, nothing gets served and kitchen chaos goes up by one.</p>
+    if(H) a+=`<div class="card act"><div class="label">Veto request</div><h2>${esc(nm(S.chef))} wants to veto this agenda</h2><p>If you agree, both policies are discarded and the election tracker goes up by one.</p>
       <div class="row"><button class="btn" data-act id="vyB">Agree</button><button class="btn ghost" data-act id="vnB">Refuse</button></div></div>`;
     else a+=`<div class="card"><div class="label">Veto request</div><h2>${esc(nm(S.chef))} asked for a veto</h2><p>Waiting on ${esc(nm(S.host))} to agree or refuse.</p></div>`;
   }
   if(ph==='power'){
     const pw=S.power;
     if(H){
-      if(pw==='peek') a+=`<div class="card act"><div class="label">Secret · Taste test</div><h2>The next 3 recipes, top first</h2><div class="hand">${(V&&V.peek||[]).map((c,i)=>cardHTML(c,i,true)).join('')}</div><p>Share it, lie about it, or keep quiet.</p><button class="btn" id="peekB" data-act>Done</button></div>`;
-      if(pw==='investigate') a+=`<div class="card act"><div class="label">Power · Check the pantry</div><h2>Pick someone to check</h2><p>Only you see their team. Each person can only be checked once per game.</p>${picker(i=>alive(i)&&i!==S.host&&!(S.investigated||[]).includes(i),'Check %')}</div>`;
-      if(pw==='special') a+=`<div class="card act"><div class="label">Power · Pick the next Host</div><h2>Who hosts next round?</h2><p>After their turn, the rotation goes back to normal.</p>${picker(i=>alive(i)&&i!==S.host,'Make % the Host')}</div>`;
-      if(pw==='carve') a+=`<div class="card act"><div class="label">Power · Carve</div><h2>Who gets carved?</h2><p>They're out for the rest of the game. If they're the Big Bird, Pilgrims win. This can't be undone.</p>${picker(i=>alive(i)&&i!==S.host,'Carve %')}</div>`;
-    } else a+=`<div class="card"><div class="label">Power unlocked</div><h2>${esc(nm(S.host))} is using ${esc(POWER[pw]||'a power')}</h2><p>${pw==='carve'?'Someone is about to be carved. Plead your case.':'Wait for them to finish.'}</p></div>`;
+      if(pw==='peek') a+=`<div class="card act"><div class="label">Secret · Policy peek</div><h2>The next 3 policies, top first</h2><div class="hand">${(V&&V.peek||[]).map((c,i)=>cardHTML(c,i,true)).join('')}</div><p>Share it, lie about it, or keep quiet.</p><button class="btn" id="peekB" data-act>Done</button></div>`;
+      if(pw==='investigate') a+=`<div class="card act"><div class="label">Power · Investigate loyalty</div><h2>Pick someone to investigate</h2><p>Only you see their party. Each person can only be checked once per game.</p>${picker(i=>alive(i)&&i!==S.host&&!(S.investigated||[]).includes(i),'Investigate %')}</div>`;
+      if(pw==='special') a+=`<div class="card act"><div class="label">Power · Special election</div><h2>Who is the next President?</h2><p>After their turn, the rotation goes back to normal.</p>${picker(i=>alive(i)&&i!==S.host,'Make % President')}</div>`;
+      if(pw==='carve') a+=`<div class="card act"><div class="label">Power · Execution</div><h2>Who gets executed?</h2><p>They're out for the rest of the game. If they're Hitler, Liberals win. This can't be undone.</p>${picker(i=>alive(i)&&i!==S.host,'Execute %')}</div>`;
+    } else a+=`<div class="card"><div class="label">Power unlocked</div><h2>${esc(nm(S.host))} is using ${esc(POWER[pw]||'a power')}</h2><p>${pw==='carve'?'Someone is about to be executed. Plead your case.':'Wait for them to finish.'}</p></div>`;
   }
   const msg=S.msg?`<p class="center" style="color:var(--cream)">${esc(S.msg)}</p>`:'';
   m.innerHTML=msg+a+board()+players()+`<p class="foot">Room ${esc(S.code)} · You're seat ${mine+1}</p>`;
@@ -377,12 +377,12 @@ function roleCard(){
   const tk=known.filter(k=>k.role==='T').map(k=>`seat ${k.seat+1} (${esc(nm(k.seat))})`);
   const bb=known.find(k=>k.role==='B');
   let body='';
-  if(r==='P')body=`<p>Get 5 Feast recipes on the board, or carve the Big Bird. You don't know who anyone is.</p>`;
-  if(r==='T')body=`<p>Sneak 6 Fowl Play recipes onto the board, or get the Big Bird elected Head Chef once 3 Fowl Plays are down. Act like a Pilgrim.</p>
-    <p><b>The Big Bird is seat ${bb.seat+1} (${esc(nm(bb.seat))}).</b></p>${tk.length?`<p><b>Fellow Turkey${tk.length>1?'s':''}: ${tk.join(', ')}.</b></p>`:''}`;
-  if(r==='B')body=`<p>You're on the Turkey team. Get elected Head Chef after 3 Fowl Plays are on the board, and don't get carved.</p>
-    ${tk.length?`<p><b>Your Turkey is ${tk.join(', ')}.</b></p>`:`<p>The Turkeys know who you are, but you don't know them. Play it straight.</p>`}`;
-  const inv=V.inv?`<p><b>Your pantry check: ${esc(nm(V.inv.seat))} is on the ${esc(V.inv.team)} team.</b></p>`:'';
+  if(r==='P')body=`<p>Enact 5 Liberal policies, or execute Hitler. You don't know who anyone is.</p>`;
+  if(r==='T')body=`<p>Enact 6 Fascist policies, or get Hitler elected Chancellor once 3 Fascist policies are down. Act like a Liberal.</p>
+    <p><b>Hitler is seat ${bb.seat+1} (${esc(nm(bb.seat))}).</b></p>${tk.length?`<p><b>Fellow Fascist${tk.length>1?'s':''}: ${tk.join(', ')}.</b></p>`:''}`;
+  if(r==='B')body=`<p>You're on the Fascist team. Get elected Chancellor after 3 Fascist policies are down, and don't get executed.</p>
+    ${tk.length?`<p><b>Your Fascist is ${tk.join(', ')}.</b></p>`:`<p>The Fascists know who you are, but you don't know them. Play it straight.</p>`}`;
+  const inv=V.inv?`<p><b>Your investigation: ${esc(nm(V.inv.seat))} is a ${esc(V.inv.team)}.</b></p>`:'';
   return `<div class="role ${r}"><div class="label" style="color:inherit">Your secret role</div><div class="rn">${ROLE[r]}</div>${body}${inv}</div>`;
 }
 
@@ -403,25 +403,25 @@ function renderOverlay(){
     const L=S.lastVoteFor, votes=S.lastVotes||{};
     o.classList.add(L.passed?'pass':'fail');
     h=`<div class="inner"><div class="huge">${L.passed?'ELECTED':'VOTE FAILS'}</div>
-      <p><b>${esc(nm(L.host))}</b> and <b>${esc(nm(L.nominee))}</b> · ${L.yes} Yum, ${L.nay} Nah</p>
-      <div class="vl">${Object.keys(votes).sort((a,b)=>a-b).map(k=>`<div><span>${esc(nm(+k))}</span><span>${votes[k]?'YUM':'NAH'}</span></div>`).join('')}</div>
+      <p><b>${esc(nm(L.host))}</b> and <b>${esc(nm(L.nominee))}</b> · ${L.yes} Ja, ${L.nay} Nein</p>
+      <div class="vl">${Object.keys(votes).sort((a,b)=>a-b).map(k=>`<div><span>${esc(nm(+k))}</span><span>${votes[k]?'JA':'NEIN'}</span></div>`).join('')}</div>
       <button class="btn" id="ovX">Got it</button></div>`;
   }
   if(overlay.type==='card'){
     const f=S.lastCard==='feast'; o.classList.add(f?'feast':'fowl');
-    h=`<div class="inner"><div class="huge">${f?'FEAST':'FOWL PLAY'}</div><p>${esc(S.msg||'')}</p><button class="btn" id="ovX">Got it</button></div>`;
+    h=`<div class="inner"><div class="huge">${f?'LIBERAL':'FASCIST'}</div><p>${esc(S.msg||'')}</p><button class="btn" id="ovX">Got it</button></div>`;
   }
   if(overlay.type==='rules'){
     h=`<div class="inner"><h2>How to play</h2>
     <ul>
-      <li><b>Teams.</b> Pilgrims are the majority and know nothing. Turkeys know each other and who the Big Bird is. The Big Bird is on the Turkey team. In 5 or 6 player games the Big Bird also knows its Turkey.</li>
-      <li><b>Each round</b> the Host nominates a Head Chef and everyone votes Yum or Nah. If it passes, the Host secretly sees 3 recipes, throws one out, and the Head Chef serves one of the other two. Lying about what you saw is allowed.</li>
-      <li><b>Pilgrims win</b> with 5 Feast recipes, or by carving the Big Bird.</li>
-      <li><b>Turkeys win</b> with 6 Fowl Plays, or by electing the Big Bird as Head Chef after 3 Fowl Plays.</li>
-      <li><b>Powers.</b> Some Fowl Play slots give the Host a power: taste test the next 3 recipes, check someone's team, pick the next Host, or carve someone.</li>
-      <li><b>Kitchen chaos.</b> 3 failed votes in a row and the top recipe is served automatically.</li>
-      <li><b>Term limits.</b> The last Head Chef can't be nominated again right away, and neither can the last Host unless only 5 players are left.</li>
-      <li><b>Veto.</b> Once 5 Fowl Plays are down, the Head Chef can ask to toss both recipes if the Host agrees.</li>
+      <li><b>Teams.</b> Liberals are the majority and know nothing. Fascists know each other and who Hitler is. Hitler is on the Fascist team. In 5 or 6 player games Hitler also knows the Fascist.</li>
+      <li><b>Each round</b> the President nominates a Chancellor and everyone votes Ja or Nein. If it passes, the President secretly draws 3 policies, discards one, and the Chancellor enacts one of the other two. Lying about what you saw is allowed.</li>
+      <li><b>Liberals win</b> with 5 Liberal policies, or by executing Hitler.</li>
+      <li><b>Fascists win</b> with 6 Fascist policies, or by electing Hitler as Chancellor after 3 Fascist policies.</li>
+      <li><b>Powers.</b> Some Fascist policies give the President a power: policy peek, investigate loyalty, special election, or execution.</li>
+      <li><b>Election tracker.</b> 3 failed elections in a row and the top policy is enacted automatically.</li>
+      <li><b>Term limits.</b> The last Chancellor can't be nominated again right away, and neither can the last President unless only 5 players are left.</li>
+      <li><b>Veto.</b> Once 5 Fascist policies are down, the Chancellor can request a veto if the President agrees.</li>
     </ul><button class="btn" id="ovX">Close</button></div>`;
   }
   if(overlay.type==='leave'){
