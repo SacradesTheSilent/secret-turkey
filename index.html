@@ -105,6 +105,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .foot{font-size:.8rem;color:var(--muted);text-align:center}
 .conn{width:8px;height:8px;border-radius:50%;background:var(--feast);display:inline-block}
 .conn.bad{background:var(--fowl)}
+.warn{border:2px solid var(--fowl);background:rgba(226,85,58,.12);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;text-align:left}
+.warn .label{color:var(--fowl);font-weight:700}
+.warn p{color:var(--cream)}
+.ov .warn{background:rgba(0,0,0,.18);border-color:rgba(0,0,0,.35)}
+.ov .warn .label,.ov .warn p{color:inherit;text-align:left;opacity:1}
 ul{margin:0;padding-left:18px;color:var(--muted);line-height:1.5}
 </style>
 </head>
@@ -196,7 +201,7 @@ function events(prev){
   const sn=seen[k]||{vote:0,card:0,carve:0,role:false,over:false,inv:null};
   if(!sn.role){overlay={type:'newrole'};sn.role=true}
   else if(S.phase==='over'&&!sn.over){sn.over=true;gobble();overlay=null}
-  else if((S.voteSeq||0)>sn.vote){overlay={type:'vote'};S.lastVoteFor&&S.lastVoteFor.passed?ding():buzz()}
+  else if((S.voteSeq||0)>sn.vote){overlay={type:'vote',next:(S.cardSeq||0)>sn.card?'card':null};S.lastVoteFor&&S.lastVoteFor.passed?ding():buzz()}
   else if((S.cardSeq||0)>sn.card){overlay={type:'card'};S.lastCard==='feast'?ding():buzz()}
   if((S.carveSeq||0)>sn.carve&&S.phase!=='over')gobble();
   if(V&&V.inv&&JSON.stringify(V.inv)!==JSON.stringify(sn.inv)){toast(`Investigation: ${nm(V.inv.seat)} is a ${V.inv.team}.`)}
@@ -356,7 +361,7 @@ function game(){
     } else a+=`<div class="card"><div class="label">Power unlocked</div><h2>${esc(nm(S.host))} is using ${esc(POWER[pw]||'a power')}</h2><p>${pw==='carve'?'Someone is about to be executed. Plead your case.':'Wait for them to finish.'}</p></div>`;
   }
   const msg=S.msg?`<p class="center" style="color:var(--cream)">${esc(S.msg)}</p>`:'';
-  m.innerHTML=msg+a+board()+players()+`<p class="foot">Room ${esc(S.code)} · You're seat ${mine+1}</p>`;
+  m.innerHTML=msg+warnBanner()+a+board()+players()+`<p class="foot">Room ${esc(S.code)} · You're seat ${mine+1}</p>`;
 
   m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>act('vote',{yes:b.dataset.v==='1'}));
   m.querySelectorAll('[data-cd]:not([disabled])').forEach(b=>b.onclick=()=>{sel=+b.dataset.cd;render()});
@@ -369,6 +374,24 @@ function game(){
   $('#peekB')&&($('#peekB').onclick=()=>act('peek_done'));
   if(ph==='power'&&S.power!=='peek')bindPicker(S.power);
   renderBusy(busy);
+}
+
+const POWER_HELP={peek:'The President secretly looks at the next 3 policies in the deck.',investigate:'The President secretly learns one player\'s party.',special:'The President picks who is President next round.',carve:'The President must execute a player. If it\'s Hitler, the Liberals win.'};
+const warnBox=(t,b)=>`<div class="warn"><div class="label">${t}</div><p>${b}</p></div>`;
+function warnBanner(){
+  if(!(S.phase==='nominate'||S.phase==='vote'))return '';
+  let h='';
+  if(S.fowl>=3)h+=warnBox('Hitler zone','If Hitler is elected Chancellor now, the Fascists win on the spot. Think before you vote Ja.');
+  if(S.tracker===2)h+=warnBox('Last chance','Two failed elections in a row. If this vote fails too, the top policy is enacted automatically.');
+  return h;
+}
+function milestones(){
+  const out=[];
+  if(S.lastCard==='fowl'&&S.fowl===3)out.push(['Hitler zone is on','From now on, if Hitler is elected Chancellor, the Fascists win immediately.']);
+  if(S.lastCard==='fowl'&&S.fowl===5)out.push(['Veto unlocked','The Chancellor can now ask the President to throw out both policies. One more Fascist policy and the Fascists win.']);
+  if(S.lastCard==='feast'&&S.feast===4)out.push(['Match point','One more Liberal policy and the Liberals win.']);
+  if(S.phase==='power'&&S.power)out.push(['Power unlocked: '+POWER[S.power], POWER_HELP[S.power]]);
+  return out.map(([t,b])=>warnBox(t,b)).join('');
 }
 
 function roleCard(){
@@ -390,7 +413,7 @@ function renderOverlay(){
   document.querySelectorAll('.ov').forEach(x=>x.remove());
   if(!overlay)return;
   const o=document.createElement('div'); o.className='ov'; let h='';
-  const close=()=>{overlay=null;o.remove()};
+  const close=()=>{const nx=overlay&&overlay.next;overlay=nx?{type:nx}:null;o.remove();if(nx)renderOverlay()};
   if(overlay.type==='newrole'){
     h=`<div class="inner center"><div class="label">Game ${S.game}</div><h1>Roles are <em>dealt.</em></h1><p>Turn your screen away from your neighbors, then tap to see yours.</p>
       <button class="btn" id="ovA">Show my role</button></div>`;
@@ -405,11 +428,12 @@ function renderOverlay(){
     h=`<div class="inner"><div class="huge">${L.passed?'ELECTED':'VOTE FAILS'}</div>
       <p><b>${esc(nm(L.host))}</b> and <b>${esc(nm(L.nominee))}</b> · ${L.yes} Ja, ${L.nay} Nein</p>
       <div class="vl">${Object.keys(votes).sort((a,b)=>a-b).map(k=>`<div><span>${esc(nm(+k))}</span><span>${votes[k]?'JA':'NEIN'}</span></div>`).join('')}</div>
+      ${!L.passed&&S.tracker===2?warnBox('Last chance','Two failed elections in a row. One more and the top policy is enacted automatically.'):''}
       <button class="btn" id="ovX">Got it</button></div>`;
   }
   if(overlay.type==='card'){
     const f=S.lastCard==='feast'; o.classList.add(f?'feast':'fowl');
-    h=`<div class="inner"><div class="huge">${f?'LIBERAL':'FASCIST'}</div><p>${esc(S.msg||'')}</p><button class="btn" id="ovX">Got it</button></div>`;
+    h=`<div class="inner"><div class="huge">${f?'LIBERAL':'FASCIST'}</div><p>${esc(S.msg||'')}</p>${milestones()}<button class="btn" id="ovX">Got it</button></div>`;
   }
   if(overlay.type==='rules'){
     h=`<div class="inner"><h2>How to play</h2>
